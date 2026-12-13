@@ -48,7 +48,8 @@ public class UI {
     }
 
     public void showMenu(){
-        System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood\n0: Exit");
+        System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood\n"
+                + "4: Search by Neighborhood and Cuisine\n5: Best Restaurants by Cuisine in Neighborhood\n0: Exit");
     }
 
     public void start() {
@@ -69,11 +70,47 @@ public class UI {
                 doRestaurantInfo(scanner);
             } else if (option == 3){
                 doRestaurantsInNeighborhood(scanner);
+            } else if (option == 4){
+                doRestaurantsInNeighborhoodAndCuisine(scanner);
+            } else if (option == 5){
+                doBestRestaurantsByCuisineInNeighborhood(scanner);
             } else if (option == 0){
                 break;
             } else {
                 System.out.println("Invalid selection");
             }
+        }
+    }
+
+    public void doRestaurantsInNeighborhoodAndCuisine(Scanner scanner) {
+        System.out.println("Enter a neighborhood name: ");
+        String neighborhood = scanner.nextLine().trim();
+        System.out.println("Enter a cuisine type: ");
+        String cuisine = scanner.nextLine().trim();
+        try {
+            List<RestaurantSummary> results = processor.getRestaurantsInNeighborhoodAndCuisine(neighborhood, cuisine);
+            if (results.isEmpty()) {
+                System.out.println("No restaurants found");
+            } else {
+                results.forEach(System.out::println);
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public void doBestRestaurantsByCuisineInNeighborhood(Scanner scanner) {
+        System.out.println("Enter a neighborhood name: ");
+        String neighborhood = scanner.nextLine().trim();
+        try {
+            List<RestaurantSummary> results = processor.getBestRestaurantsByCuisineInNeighborhood(neighborhood);
+            if (results.isEmpty()) {
+                System.out.println("No restaurants found");
+            } else {
+                results.forEach(System.out::println);
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println(e.getMessage());
         }
     }
 
