@@ -33,7 +33,7 @@ public class ZipCodeReader {
                     boroughIndex = i;
                 } else if (tok[i].equals("Neighborhood")) {
                     neighborhoodIndex = i;
-                } else if (tok[i].equals("restaurant.common.ZipCode")) {
+                } else if (tok[i].equals("ZipCode")) {
                     zipIndex = i;
                 }
             }

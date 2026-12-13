@@ -234,7 +234,7 @@ class InspectionReaderTest {
 
     @Test
     void readInspections_blankTrailingGradeAndDate_areKeptAsEmptyStrings() throws IOException {
-        // Unlike restaurant.data.RatingReader, this reader splits with limit -1, so trailing blanks survive.
+        // Unlike RatingReader, this reader splits with limit -1, so trailing blanks survive.
         // This matches real data: pending inspections have no grade or grade date.
         String file = writeCsv(
                 HEADER,

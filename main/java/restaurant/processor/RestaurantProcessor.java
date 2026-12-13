@@ -144,4 +144,120 @@ public class RestaurantProcessor {
         }
         return winnersByCuisine.values().stream().flatMap(List::stream).collect(Collectors.toList());
     }
+
+    // ---------------------------------------------------------------------
+    // Phase 2, Feature 3: Neighborhood Report
+    // ---------------------------------------------------------------------
+
+    /**
+     * Builds a report for one neighborhood: number of restaurants, average review
+     * rating, average inspection score, average price level, and the most common
+     * cuisine(s). Returns an empty Optional if the neighborhood has no restaurants.
+     * Throws IllegalArgumentException if the neighborhood is null or blank.
+     */
+    public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        if (restaurants.isEmpty()) {
+            return Optional.empty();
+        }
+
+        List<String> ratingValues = new ArrayList<>();
+        List<String> scoreValues = new ArrayList<>();
+        List<String> priceValues = new ArrayList<>();
+        // TreeMap keeps the cuisines in alphabetical order, so ties come out sorted.
+        // CASE_INSENSITIVE_ORDER makes "Pizza" and "pizza" count as the same cuisine.
+        Map<String, Integer> cuisineCounts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        for (RestaurantSummary r : restaurants) {
+            ratingValues.add(r.rating);
+            scoreValues.add(r.inspectionScore);
+            priceValues.add(r.priceLevel);
+            if (r.cuisine != null && !r.cuisine.isBlank()) {
+                String cuisine = r.cuisine.trim();
+                cuisineCounts.put(cuisine, cuisineCounts.getOrDefault(cuisine, 0) + 1);
+            }
+        }
+
+        int highestCount = 0;
+        for (int count : cuisineCounts.values()) {
+            highestCount = Math.max(highestCount, count);
+        }
+        List<String> mostCommonCuisines = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : cuisineCounts.entrySet()) {
+            if (entry.getValue() == highestCount) {
+                mostCommonCuisines.add(entry.getKey());
+            }
+        }
+
+        return Optional.of(new NeighborhoodReport(
+                neighborhood.trim(),
+                restaurants.size(),
+                average(ratingValues),
+                average(scoreValues),
+                average(priceValues),
+                mostCommonCuisines));
+    }
+
+    // ---------------------------------------------------------------------
+    // Phase 2, Feature 4: Restaurants by Price Level
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns the restaurants in the neighborhood whose price level is less than or
+     * equal to maxPriceLevel, sorted from most to least expensive (restaurants with
+     * the same price level stay in alphabetical order).
+     * Throws IllegalArgumentException if maxPriceLevel is not 1-4, or if the
+     * neighborhood is null or blank.
+     */
+    public List<RestaurantSummary> getRestaurantsByPriceLevel(String neighborhood, int maxPriceLevel) {
+        if (maxPriceLevel < 1 || maxPriceLevel > 4) {
+            throw new IllegalArgumentException("Price level must be between 1 and 4.");
+        }
+
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary r : getRestaurantsInNeighborhood(neighborhood)) {
+            Optional<Double> price = parseNumber(r.priceLevel);
+            if (price.isPresent() && price.get() <= maxPriceLevel) {
+                results.add(r);
+            }
+        }
+
+        // getRestaurantsInNeighborhood already sorted by name, and List.sort is stable,
+        // so restaurants with the same price level keep that alphabetical order.
+        results.sort((a, b) -> Double.compare(parseNumber(b.priceLevel).get(), parseNumber(a.priceLevel).get()));
+        return results;
+    }
+
+    // ---------------------------------------------------------------------
+    // Phase 2 helpers
+    // ---------------------------------------------------------------------
+
+    /** Average of the values that are numbers; values like "N/A" or "" are skipped. */
+    private static Optional<Double> average(List<String> values) {
+        double total = 0;
+        int count = 0;
+        for (String value : values) {
+            Optional<Double> number = parseNumber(value);
+            if (number.isPresent()) {
+                total += number.get();
+                count++;
+            }
+        }
+        if (count == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(total / count);
+    }
+
+    /** Turns text like "3.5" into a number; returns empty for null or non-numeric text. */
+    private static Optional<Double> parseNumber(String text) {
+        if (text == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Double.parseDouble(text.trim()));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
 }
