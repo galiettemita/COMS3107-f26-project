@@ -157,7 +157,7 @@ public class RestaurantProcessor {
      * Throws IllegalArgumentException if the neighborhood is null or blank.
      */
     public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
-        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);  // Phase 1 method: ignores case, throws for blank
         if (restaurants.isEmpty()) {
             return Optional.empty();
         }
@@ -179,6 +179,7 @@ public class RestaurantProcessor {
             }
         }
 
+        // Pass 1: find the highest count. Pass 2: keep every cuisine with that count (ties).
         int highestCount = 0;
         for (int count : cuisineCounts.values()) {
             highestCount = Math.max(highestCount, count);
@@ -217,7 +218,7 @@ public class RestaurantProcessor {
 
         List<RestaurantSummary> results = new ArrayList<>();
         for (RestaurantSummary r : getRestaurantsInNeighborhood(neighborhood)) {
-            Optional<Double> price = parseNumber(r.priceLevel);
+            Optional<Double> price = parseNumber(r.priceLevel);  // blank or garbled price (comma row) is skipped
             if (price.isPresent() && price.get() <= maxPriceLevel) {
                 results.add(r);
             }
@@ -225,6 +226,7 @@ public class RestaurantProcessor {
 
         // getRestaurantsInNeighborhood already sorted by name, and List.sort is stable,
         // so restaurants with the same price level keep that alphabetical order.
+        // b before a = descending (highest price first)
         results.sort((a, b) -> Double.compare(parseNumber(b.priceLevel).get(), parseNumber(a.priceLevel).get()));
         return results;
     }
@@ -234,7 +236,7 @@ public class RestaurantProcessor {
     // ---------------------------------------------------------------------
 
     /** Average of the values that are numbers; values like "N/A" or "" are skipped. */
-    private static Optional<Double> average(List<String> values) {
+    private static Optional<Double> average(List<String> values) {  // divides by usable values only
         double total = 0;
         int count = 0;
         for (String value : values) {
@@ -244,7 +246,7 @@ public class RestaurantProcessor {
                 count++;
             }
         }
-        if (count == 0) {
+        if (count == 0) {  // nothing usable: no average, and no dividing by zero
             return Optional.empty();
         }
         return Optional.of(total / count);
