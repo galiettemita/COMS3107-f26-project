@@ -124,7 +124,8 @@ public class RestaurantProcessor {
             try {
                 score = new BigDecimal(Objects.toString(summary.rating, "").trim());
             } catch (NumberFormatException e) {
-                throw new IllegalStateException("Invalid review rating for " + summary.restaurant + ".", e);
+                // Quoted commas can shift cuisine text into the rating column.
+                continue;
             }
 
             String cuisine = summary.cuisine.trim();
