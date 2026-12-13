@@ -90,21 +90,36 @@ class GetBestRestaurantsByCuisineInNeighborhoodTest {
     }
 
     @Test
-    void rejectsARestaurantWithANonnumericReviewRating() {
+    void skipsShiftedRatingAndKeepsTiedWinnersBeforeAndAfterIt() {
         RestaurantProcessor processor = NeighborhoodCuisineTestData.processor(
-                NeighborhoodCuisineTestData.rating("Harlem Cafe", "10027", "Cafe", "unrated"));
+                NeighborhoodCuisineTestData.rating("Apple Cafe", "10027", "Cafe", "4.5"),
+                NeighborhoodCuisineTestData.rating("JUICERY HARLEM", "10027", "\"Juice", "Smoothies"),
+                NeighborhoodCuisineTestData.rating("Uptown Cafe", "10030", "Cafe", "4.50"));
 
-        assertThrows(IllegalStateException.class,
-                () -> processor.getBestRestaurantsByCuisineInNeighborhood("Harlem"));
+        List<RestaurantSummary> results = processor.getBestRestaurantsByCuisineInNeighborhood("Harlem");
+
+        assertEquals(List.of("Apple Cafe", "Uptown Cafe"),
+                results.stream().map(summary -> summary.restaurant).collect(Collectors.toList()));
     }
 
     @Test
-    void rejectsARestaurantWithAMissingReviewRating() {
+    void skipsMissingRatingWhenAnotherRestaurantHasAValidRating() {
         RestaurantProcessor processor = NeighborhoodCuisineTestData.processor(
-                NeighborhoodCuisineTestData.rating("Harlem Cafe", "10027", "Cafe", null));
+                NeighborhoodCuisineTestData.rating("Harlem Cafe", "10027", "Cafe", null),
+                NeighborhoodCuisineTestData.rating("Uptown Cafe", "10030", "Cafe", "4.2"));
 
-        assertThrows(IllegalStateException.class,
-                () -> processor.getBestRestaurantsByCuisineInNeighborhood("Harlem"));
+        List<RestaurantSummary> results = processor.getBestRestaurantsByCuisineInNeighborhood("Harlem");
+
+        assertEquals(1, results.size());
+        assertEquals("Uptown Cafe", results.get(0).restaurant);
+    }
+
+    @Test
+    void returnsAnEmptyListWhenNoRatingIsReadable() {
+        RestaurantProcessor processor = NeighborhoodCuisineTestData.processor(
+                NeighborhoodCuisineTestData.rating("Harlem Cafe", "10027", "Cafe", "unrated"));
+
+        assertTrue(processor.getBestRestaurantsByCuisineInNeighborhood("Harlem").isEmpty());
     }
 
     @Test
