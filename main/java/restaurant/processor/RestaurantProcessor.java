@@ -232,8 +232,72 @@ public class RestaurantProcessor {
     }
 
     // ---------------------------------------------------------------------
+    // Phase 2, Feature 5: Top N Restaurants by Inspection Grade and Rating
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns up to n restaurants in the neighborhood with a review rating of at least
+     * minRating and an inspection grade of minGrade or better (A > B > C).
+     * Restaurants graded Z or without a grade are skipped.
+     */
+    public List<RestaurantSummary> getTopRestaurantsByGradeAndRating(String neighborhood, double minRating,
+                                                                     String minGrade, int n) {
+        if (minRating < 0 || minRating > 5) {
+            throw new IllegalArgumentException("Rating must be between 0 and 5.0.");
+        }
+        int maxRank = gradeRank(minGrade);
+        if (maxRank == -1) {
+            throw new IllegalArgumentException("Grade must be A, B, or C.");
+        }
+        if (n < 1) {
+            throw new IllegalArgumentException("Number of restaurants must be positive.");
+        }
+
+        return getRestaurantsInNeighborhood(neighborhood).stream()
+                .filter(r -> parseNumber(r.rating).orElse(-1.0) >= minRating)
+                .filter(r -> gradeRank(r.inspectionGrade) != -1 && gradeRank(r.inspectionGrade) <= maxRank)
+                .limit(n)
+                .collect(Collectors.toList());
+    }
+
+    // ---------------------------------------------------------------------
+    // Phase 2, Feature 6: Restaurants by Cuisine
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns every restaurant with the given cuisine, grouped by neighborhood.
+     * Neighborhoods are in alphabetical order, and so are the restaurants in each one.
+     */
+    public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String cuisine) {
+        requireNonBlank(cuisine, "Cuisine");
+
+        Map<String, String> neighborhoodByZip = new HashMap<>();
+        for (ZipCode z : zipCodes) {
+            neighborhoodByZip.put(z.zip.trim(), z.neighborhood.trim());
+        }
+
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Rating r : ratings) {
+            String neighborhood = neighborhoodByZip.get(Objects.toString(r.zip, "").trim());
+            if (neighborhood != null && sameText(r.cuisine, cuisine)) {
+                results.computeIfAbsent(neighborhood, k -> new ArrayList<>()).add(buildSummary(r));
+            }
+        }
+
+        for (List<RestaurantSummary> list : results.values()) {
+            list.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
+        }
+        return results;
+    }
+
+    // ---------------------------------------------------------------------
     // Phase 2 helpers
     // ---------------------------------------------------------------------
+
+    /** Position of a grade in A, B, C (0 is best); -1 for anything else, like Z or N/A. */
+    private static int gradeRank(String grade) {
+        return List.of("A", "B", "C").indexOf(Objects.toString(grade, "").trim().toUpperCase());
+    }
 
     /** Average of the values that are numbers; values like "N/A" or "" are skipped. */
     private static Optional<Double> average(List<String> values) {  // divides by usable values only
